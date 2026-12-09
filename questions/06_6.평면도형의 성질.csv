@@ -1,10 +1,10 @@
 ﻿문제,정답,오답1,오답2,오답3,오답4,오답5,제한시간,해설,그림
 "모든 변의 길이가 같고 모든 내각의 크기가 같으며, 한 꼭짓점에서 그을 수 있는 대각선의 개수가 $11$인 다각형은?",정십사각형,정십일각형,정십이각형,정십삼각형,정십오각형,십사각형,,$n-3=11$ → $n=14$,
-대각선의 총 개수가 $77$인 다각형의 꼭짓점의 개수는?,14,11,12,13,15,16,,$\frac{n(n-3)}{2}=77$ → $n=14$,
+대각선의 총 개수가 $9$인 다각형의 꼭짓점의 개수는?,6,4,5,7,8,9,,$\frac{6\times3}{2}=9$,
 그림의 $\triangle ABC$에서 $x$의 값은?,40,30,35,45,50,60,,$(x+20)+(2x-30)=110$,g1_6_ext.png
 그림에서 $\angle$BCD의 크기는?,$139^\circ$,$105^\circ$,$115^\circ$,$123^\circ$,$131^\circ$,$146^\circ$,,$62^\circ+34^\circ+43^\circ$,g1_6_concave.png
 "그림에서 $\overline{AB}=\overline{AC}=\overline{CD}$일 때, $\angle x$의 크기는?",$42^\circ$,$37^\circ$,$45^\circ$,$48^\circ$,$55^\circ$,$63^\circ$,,$\angle DCE=3\angle x=126^\circ$,g1_6_isos.png
 한 꼭짓점에서 대각선을 그어 만든 삼각형의 개수가 $5$인 다각형의 내각의 크기의 합은?,$900^\circ$,$540^\circ$,$720^\circ$,$1080^\circ$,$1260^\circ$,$1440^\circ$,,$180^\circ\times5$,
-대각선의 총 개수가 $27$인 정다각형의 한 내각의 크기는?,$140^\circ$,$120^\circ$,$135^\circ$,$144^\circ$,$150^\circ$,$160^\circ$,,정구각형: $\frac{180^\circ\times7}{9}$,
+한 외각의 크기가 $40^\circ$인 정다각형의 한 내각의 크기는?,$140^\circ$,$40^\circ$,$120^\circ$,$135^\circ$,$144^\circ$,$150^\circ$,,$180^\circ-40^\circ$,
 "그림의 원 O에서 $\overset{\frown}{AB}:\overset{\frown}{BC}:\overset{\frown}{CA}=5:4:3$일 때, $\angle$AOB의 크기는?",$150^\circ$,$120^\circ$,$130^\circ$,$135^\circ$,$140^\circ$,$145^\circ$,,$360^\circ\times\frac{5}{12}$,g1_6_arc.png
 "그림의 원 O에서 $\overline{AE}\,/\!/\,\overline{CD}$이고 $\angle DOB=30^\circ$, $\overset{\frown}{AC}=\overset{\frown}{ED}=6$ cm일 때, $\overset{\frown}{AE}$의 길이는?",24 cm,16 cm,18 cm,20 cm,28 cm,30 cm,,$\angle OAE=\angle AOC=30^\circ$ → $\angle AOE=120^\circ$,g1_6_par.png

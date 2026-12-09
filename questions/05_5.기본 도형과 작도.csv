@@ -1,6 +1,6 @@
 ﻿문제,정답,오답1,오답2,오답3,오답4,오답5,제한시간,해설,그림
-"그림에서 점 L, M, N은 각각 $\overline{AB}$, $\overline{AL}$, $\overline{MB}$의 중점이고 $\overline{AB}=20$ cm일 때, $\overline{AN}$의 길이는?",12.5 cm,5 cm,7.5 cm,10 cm,12 cm,15 cm,,"$\overline{AM}=5$, $\overline{MB}=15$ → $\overline{AN}=5+7.5$",g1_5_seg.png
-그림에서 $\angle$BOC의 크기는?,$55^\circ$,$45^\circ$,$50^\circ$,$60^\circ$,$65^\circ$,$80^\circ$,,$3x+(4x-5)+(6x-10)=180$ → $x=15$,g1_5_angle.png
+"그림에서 $\overline{AB}=20$ cm이고 점 L은 $\overline{AB}$의 중점, 점 M은 $\overline{AL}$의 중점일 때, $\overline{ML}$의 길이는?",5 cm,2.5 cm,4 cm,7.5 cm,10 cm,15 cm,,$\overline{AL}=10$ → $\overline{ML}=5$,g1_5_seg.png
+"세 점 A, O, D가 한 직선 위에 있고 $\angle AOB=2x^\circ$, $\angle BOC=3x^\circ$, $\angle COD=4x^\circ$일 때, $\angle BOC$의 크기는?",$60^\circ$,$20^\circ$,$40^\circ$,$45^\circ$,$80^\circ$,$90^\circ$,,$9x=180$ → $x=20$,
 그림의 정팔각형의 변의 연장선 중에서 $\overleftrightarrow{BC}$와 한 점에서 만나는 직선의 개수는?,6,2,3,4,5,7,,평행한 $\overleftrightarrow{FG}$만 빼고 6개,g1_5_octagon.png
 그림과 같은 직육면체에서 $\overline{BD}$와 꼬인 위치에 있는 모서리의 개수는?,6,2,3,4,5,8,,"$\overline{AE}$, $\overline{CG}$, $\overline{EF}$, $\overline{FG}$, $\overline{GH}$, $\overline{HE}$",g1_5_cuboid.png
 "그림에서 $l\,/\!/\,m$일 때, $\angle a$의 크기는?",$20^\circ$,$10^\circ$,$25^\circ$,$30^\circ$,$45^\circ$,$65^\circ$,,동위각 $65^\circ$ → $65^\circ-45^\circ$,g1_5_par1.png
