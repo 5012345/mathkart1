@@ -23,7 +23,7 @@
         <div class="lap">문제 <b id="lap-n">0</b>/<span id="lap-of">0</span></div>
         <div class="acc">정답 <span id="acc">0</span>개 · <span id="clock">00:00</span></div>
         <div class="combo" id="combo"></div>
-        <div class="inv" id="inv"><span class="inv-ic"></span> 무적 <b id="inv-m">0</b>m</div>
+        <div class="inv" id="inv"><span class="inv-ic"></span> 무적 <b id="inv-m">0</b>초</div>
         <svg id="loopmap" viewBox="-6 -6 112 112"><path id="loop-path" fill="none" stroke="rgba(0,0,0,0.45)" stroke-width="9" stroke-linejoin="round" /><path id="loop-path2" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" /><g id="loop-dots"></g></svg>
       </div>
       <div id="qbanner" class="panel hidden">
@@ -97,7 +97,7 @@
           <b>🎮 조작법</b><br />
           <b style="color:#16a34a">▲ 가속</b> 버튼이나 키보드 <b>↑</b>를 <b>누르고 있으면</b> 점점 빨라지고, 떼면 천천히 느려져요. (↓ 브레이크)<br />
           ◀ ▶ 버튼, 키보드 ← →, 또는 <b>정답 칸을 직접 터치</b>해서 코스를 바꿔요.<br />
-          정답 코스로 게이트를 통과하면 <b style="color:#0ea5e9">부스트!</b> 연속으로 맞히면 더 오래 빨라져요.<br />
+          정답 코스로 게이트를 통과하면 <b style="color:#0ea5e9">무적 + 속도 50% UP!</b> 연속으로 맞히면 더 오래 이어져요. 틀려도 느려지지는 않아요.<br />
           바닥의 <b style="color:#0891b2">파란 화살표 발판</b>은 가속, 노란 점프대에서는 만세! 하며 날아올라요. 다른 레이서와 부딪히면 느려져요!
         </div>
         <div id="lobby-theme-pick" class="hidden" style="margin-top:12px">
@@ -120,7 +120,21 @@
         </div>
         <div class="sub" id="final-msg"></div>
         <div class="final-awards hidden" id="final-awards"></div>
+        <div class="review-hint hidden" id="review-hint">📝 선생님이 복기 페이지를 열면 내가 푼 문제를 다시 볼 수 있어요</div>
       </div>
+    </div>
+
+    <!-- 복기 페이지: 선생님이 켜고 끔 (학생이 닫을 수 없음) -->
+    <div id="scr-review" class="hidden">
+      <div class="rv-wrap">
+        <div class="rv-head">
+          <h2>📝 내가 푼 문제 다시 보기</h2>
+          <div class="rv-sum" id="review-sum"></div>
+          <div class="rv-note">선생님이 이 화면을 닫을 때까지 천천히 살펴보세요</div>
+        </div>
+        <div class="rv-list" id="review-list"></div>
+      </div>
+      <div id="review-zoom" class="hidden" title="눌러서 닫기"><img alt="문제 그림 크게 보기" /></div>
     </div>
 
     <!-- 오류 -->

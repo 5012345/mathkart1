@@ -76,6 +76,12 @@ function route() {
   $('btn-showqr').classList.toggle('hidden', st === 'lobby');
   if (st === 'lobby') $('qr-modal').classList.add('hidden');
   $('btn-pause').textContent = st === 'paused' ? '▶ 다시 출발' : '⏸ 일시정지';
+  // 복기 페이지 버튼 (레이스 중: 완주한 학생부터 열림 / 결과 화면: 모든 학생)
+  ['btn-review', 'btn-review2'].forEach((id) => {
+    const b = $(id); if (!b) return;
+    b.textContent = meta.review ? '📝 복기 페이지 끄기' : '📝 복기 페이지 켜기';
+    b.classList.toggle('on', !!meta.review);
+  });
   $('h-info').textContent = st === 'lobby' ? '' : `${THEMES[meta.theme]?.emoji || '🎲'} ${meta.setTitle || ''}`;
   if (st === 'finished') {
     renderFinal();
@@ -184,8 +190,10 @@ async function startRace() {
   const picked = (cfg.shuffle ? shuffle(s.questions) : s.questions).slice(0, count);
   const maxC = Math.max(2, Math.min(6, cfg.maxChoices || 6));
   const qz = picked.map((q) => {
-    const choices = shuffle([q.answer, ...shuffle(q.wrong).slice(0, maxC - 1)]);
-    return { q: q.q, choices, answer: choices.indexOf(q.answer), explain: q.explain || '', img: q.img || '' };
+    // 오답과 그 오개념 설명을 짝지어 함께 섞음 (복기 페이지에서 학생이 고른 오답의 오개념을 보여 줌)
+    const wrongs = shuffle(q.wrong.map((w, i) => ({ c: w, m: q.mis?.[i] || '' }))).slice(0, maxC - 1);
+    const opts = shuffle([{ c: q.answer, m: '', ok: true }, ...wrongs]);
+    return { q: q.q, choices: opts.map((o) => o.c), answer: opts.findIndex((o) => o.ok), explain: q.explain || '', img: q.img || '', mis: opts.map((o) => o.m) };
   });
   const now = db.now();
   const raceId = now.toString(36);
@@ -196,7 +204,7 @@ async function startRace() {
   await db.update(base(), {
     quiz: qz, progress: null, answers: null, hazards: null, events: null, boxes: null, 'meta/items': cfg.items !== false, 'meta/lite': !!cfg.lite,
     phase: { kind: 'count', start: now, end: now + GAME.COUNTDOWN },
-    'meta/status': 'racing', 'meta/raceId': raceId, 'meta/raceStart': now + GAME.COUNTDOWN,
+    'meta/status': 'racing', 'meta/raceId': raceId, 'meta/review': false, 'meta/raceStart': now + GAME.COUNTDOWN,
     'meta/grid': grid, 'meta/gridCols': qz[0]?.choices.length || maxC, 'meta/total': qz.length, 'meta/trackLen': qz.length * TRACK_LEN, 'meta/setTitle': s.title, 'meta/theme': cfg.theme,
   });
 }
@@ -234,7 +242,14 @@ $('btn-end').onclick = async () => {
   await db.update(base(), { 'meta/status': 'finished', 'meta/finishedAt': db.now() });
 };
 $('btn-again').onclick = () => startRace();
-$('btn-lobby').onclick = () => db.update(base(), { 'meta/status': 'lobby', phase: null, quiz: null, progress: null, answers: null, hazards: null, events: null, boxes: null });
+// 복기 페이지: 교사가 켜면 완주한(또는 레이스가 끝난) 학생 화면에 '내가 푼 문제 다시 보기'가 뜨고, 끌 때까지 학생이 닫을 수 없음
+async function toggleReview() {
+  if (!meta || meta.status === 'lobby') return;
+  await db.update(`${base()}/meta`, { review: !meta.review });
+}
+$('btn-review').onclick = toggleReview;
+$('btn-review2').onclick = toggleReview;
+$('btn-lobby').onclick = () => db.update(base(), { 'meta/status': 'lobby', 'meta/review': false, phase: null, quiz: null, progress: null, answers: null, hazards: null, events: null, boxes: null });
 
 // ───────── 레이스 화면 그리기 ─────────
 /** 순위: 완주 시각 순 → 달린 거리 순 */

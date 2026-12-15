@@ -48,7 +48,7 @@ const S = {
   items: [], picked: new Set(), bumpCD: {},
   correct: 0, streak: 0, best: 0, hits: 0, judged: new Set(), seen: new Set(), restored: false, lastPub: 0,
   curIdx: -1, curKind: null, lastTick: -1, finishedShown: false, nLanes: 4,
-  qi: 0, resultIdx: -1, resultUntil: 0, finAt: 0,
+  qi: 0, resultIdx: -1, resultUntil: 0, finAt: 0, picks: {},
 };
 const others = new Map(); // pid → { d, x } (화면 표시용으로 부드럽게)
 
@@ -119,7 +119,7 @@ function subscribe() {
   S.lane = hashStr(pid) % 6; // 대열 배정 전 임시 코스
   unsub.push(db.on(`${base}/meta`, (v) => { meta = v; applyLite(); if (!v) return showMsg('방이 종료되었어요', '선생님의 새 QR 코드로 다시 입장하세요.'); updateScreens(); }));
   unsub.push(db.on(`${base}/phase`, (v) => { phase = v; }));
-  unsub.push(db.on(`${base}/quiz`, (v) => { quiz = v ? Object.values(v) : null; }));
+  unsub.push(db.on(`${base}/quiz`, (v) => { quiz = v ? Object.values(v) : null; syncReview(); }));
   unsub.push(db.on(`${base}/hazards`, (v) => { hazards = v || {}; }));
   unsub.push(db.on(`${base}/boxes`, (v) => { boxes = v || {}; }));
   unsub.push(db.on(`${base}/events`, (v) => onEvents(v || {})));
@@ -190,6 +190,7 @@ function updateScreens() {
   }
   if (meta.raceId && S.raceId !== meta.raceId) resetRace();
   if (st === 'finished' && !S.finishedShown) showFinal();
+  syncReview();
 }
 
 /** 출발 대열 자리: 선생님이 정해 준 번호 → (줄, 코스). 늦게 들어온 학생은 맨 뒤 */
@@ -208,10 +209,11 @@ function resetRace() {
   S.nLanes = spot.cols; scene.lanes = spot.cols; // 첫 문제 코스 수로 미리 맞춰 둬야 자리가 옮겨지지 않음
   S.lane = spot.lane; S.goT = null;
   const start = -(GAME.GRID_FRONT + back);
-  Object.assign(S, { dist: start, prevDist: start, speed: 0, power: 0, gasUsed: false, boost: 0, pad: 0, nitro: 0, slow: 0, bump: 0, shield: 0, fog: 0, stun: null, air: null, incoming: null, items: [], correct: 0, streak: 0, best: 0, hits: 0, curIdx: -1, curKind: null, qi: 0, resultIdx: -1, resultUntil: 0, finAt: 0, finishedShown: false, hzSlow: 0, hzHit: null, wobUntil: 0, inSnow: false, invEnd: -1e9 });
+  Object.assign(S, { dist: start, prevDist: start, speed: 0, power: 0, gasUsed: false, boost: 0, pad: 0, nitro: 0, slow: 0, bump: 0, shield: 0, fog: 0, stun: null, air: null, incoming: null, items: [], correct: 0, streak: 0, best: 0, hits: 0, curIdx: -1, curKind: null, qi: 0, resultIdx: -1, resultUntil: 0, finAt: 0, finishedShown: false, hzSlow: 0, hzHit: null, wobUntil: 0, inSnow: false });
   $('scr-final').classList.add('hidden');
   setTimeout(() => toast(`🚦 출발 위치: ${spot.row + 1}번째 줄 · ${LANE_LABELS[spot.lane]}코스${spot.row ? ` (뒷줄 보정 ${(S.creditMs / 1000).toFixed(2)}초)` : ''}`), 300);
   S.judged = new Set(); S.seen = new Set(); S.picked = new Set(); S.bumpCD = {};
+  S.picks = loadPicks(); reviewKey = '';
   others.clear();
   renderItems();
   const mine = progress[pid];
@@ -365,17 +367,18 @@ function judge(idx) {
   const ok = choice === q.answer;
   if (ok) {
     S.correct++; S.streak++; S.best = Math.max(S.best, S.streak);
-    S.boost = GAME.BOOST_TIME + Math.min(4, S.streak - 1) * GAME.STREAK_BONUS;
+    const secs = GAME.BOOST_TIME + Math.min(4, S.streak - 1) * GAME.STREAK_BONUS;
+    S.boost = Math.max(S.boost || 0, secs); // 무적 시간 = 가속 시간 (속도 50% 증가)
     S.slow = 0;
-    S.invEnd = Math.max(S.invEnd ?? -1e9, checkpointAbs(idx) + GAME.INVINCIBLE_PER * S.streak); // 통과 지점부터 100m × 연속 정답
     sound.boost();
     centerMsg(S.streak >= 2 ? `${S.streak} COMBO!` : 'BOOST!', 'boost');
-    toast(`⭐ ${GAME.INVINCIBLE_PER * S.streak}m 동안 무적! 장애물·아이템·충돌을 모두 무시해요`);
+    toast(`⭐ ${secs.toFixed(1).replace(/\.0$/, '')}초 동안 무적 + 속도 50% UP! 장애물·아이템·충돌을 모두 무시해요`);
   } else {
-    S.streak = 0; S.slow = GAME.SLOW_TIME; S.boost = 0;
+    S.streak = 0; // 오답이어도 느려지지 않아요 (연속 정답만 끊김)
     sound.wrong();
     centerMsg('아쉬워요!', 'bad');
   }
+  S.picks[idx] = choice; savePicks(); // 복기 페이지용: 내가 고른 답 (이 기기에만 저장)
   // 문제별 응답 분포만 남김: 누가 골랐는지 알 수 없도록 학생 번호 대신 무작위 열쇠로 저장
   db.set(`rooms/${room}/answers/${idx}/a${Math.random().toString(36).slice(2, 10)}`, { c: choice, ok });
   S.resultIdx = idx; S.resultUntil = nowL() + GAME.RESULT_TIME / 1000;
@@ -391,8 +394,8 @@ function stun(type, secs) {
 }
 const stunned = () => S.stun && nowL() < S.stun.end;
 /** 공격 받기: 방패가 있으면 막아냄 */
-/** 정답 무적 중인지 (남은 거리 > 0) */
-const invincible = () => S.dist < (S.invEnd ?? -1e9);
+/** 정답 무적 중인지 (정답 가속 시간이 남아 있는 동안) */
+const invincible = () => (S.boost || 0) > 0;
 function takeHit(type, secs, msg) {
   if (invincible()) { toast('⭐ 무적! 아무 영향도 받지 않아요'); sound.block(); return false; }
   if (S.shield > 0) { S.shield = 0; toast('🛡️ 방패가 막아냈어요!'); sound.block(); scene.burst(scene.meScreen.x / scene.cssScale, scene.meScreen.y / scene.cssScale - 60, 16, '#7cffc4'); scene.ring(scene.meScreen.x / scene.cssScale, scene.meScreen.y / scene.cssScale - 60, 60, '#7cffc4'); publish(true); return false; }
@@ -617,9 +620,9 @@ function updateHUD(dt) {
   $('lap-num').textContent = Math.min(lapOf(S.dist), Math.max(1, NQ()));
   $('acc').textContent = S.correct;
   $('combo').textContent = S.streak >= 2 ? `🔥 ${S.streak} COMBO` : '';
-  const ivLeft = Math.ceil((S.invEnd ?? -1e9) - S.dist);
+  const ivLeft = S.boost || 0;
   $('inv').classList.toggle('show', ivLeft > 0 && !S.finAt);
-  if (ivLeft > 0) $('inv-m').textContent = ivLeft;
+  if (ivLeft > 0) $('inv-m').textContent = ivLeft.toFixed(1);
   const elapsed = meta?.raceStart ? effNow() - meta.raceStart : 0;
   $('clock').textContent = fmtTime(elapsed);
   // 순환 미니맵
@@ -659,6 +662,66 @@ function showFinal() {
   }, 1600);
 }
 
+// ───────── 복기 페이지 ─────────
+// 내가 고른 답은 이 기기에만 저장 (방·레이스가 바뀌면 새로 시작). 서버에는 누가 무엇을 골랐는지 남기지 않음
+const PICKS_KEY = 'kmr-picks';
+function loadPicks() {
+  try { const v = JSON.parse(idStore.getItem(PICKS_KEY) || 'null'); if (v && v.room === room && v.race === meta?.raceId) return v.picks || {}; } catch { /* 무시 */ }
+  return {};
+}
+function savePicks() {
+  try { idStore.setItem(PICKS_KEY, JSON.stringify({ room, race: meta?.raceId, picks: S.picks })); } catch { /* 무시 */ }
+}
+let reviewKey = '';
+/** 선생님이 켜 두었고, 내가 완주했거나 레이스가 끝났으면 복기 페이지를 띄움 (선생님이 끌 때까지 닫을 수 없음) */
+function syncReview() {
+  const el = $('scr-review'); if (!el) return;
+  const st = meta?.status;
+  const show = !!(joined && meta?.review && quiz?.length && st && st !== 'lobby' && (S.finAt || st === 'finished'));
+  const key = show ? `${meta.raceId}|${quiz.length}|${Object.keys(S.picks).length}` : '';
+  el.classList.toggle('hidden', !show);
+  $('review-hint')?.classList.toggle('hidden', show || !(S.finAt || st === 'finished'));
+  if (!show) { reviewKey = ''; $('review-zoom')?.classList.add('hidden'); return; }
+  if (key === reviewKey) return;
+  reviewKey = key;
+  try { window.confetti?.reset?.(); } catch { /* 꽃가루가 글자를 가리지 않도록 */ }
+  renderReview();
+}
+function renderReview() {
+  let ok = 0;
+  const cards = quiz.map((q, i) => {
+    const pick = S.picks[i];
+    const has = pick != null && pick >= 0 && pick < q.choices.length;
+    const right = has && pick === q.answer;
+    if (right) ok++;
+    const state = !has ? 'skip' : right ? 'ok' : 'bad';
+    const badge = !has ? '⏭ 못 푼 문제' : right ? '⭕ 정답' : '❌ 오답';
+    const ans = mathHTML(q.choices[q.answer]);
+    const rows = [];
+    if (has) rows.push(`<div class="rv-row ${right ? 'good' : 'wrong'}"><i class="rv-lab">내가 고른 답</i><b>${LANE_LABELS[pick]}. ${mathHTML(q.choices[pick])}</b></div>`);
+    if (!right) rows.push(`<div class="rv-row good"><i class="rv-lab">정답</i><b>${LANE_LABELS[q.answer]}. ${ans}</b></div>`);
+    if (q.explain) rows.push(`<div class="rv-explain">💡 ${mathHTML(q.explain)}</div>`);
+    if (has && !right) {
+      const m = (q.mis || [])[pick];
+      rows.push(`<div class="rv-mis"><div class="rv-mis-h">🤔 이 답을 고른 이유를 짐작해 보면</div>${m ? mathHTML(m) : '이 답이 왜 아닌지, 위 해설을 따라 처음부터 다시 풀어 보세요.'}</div>`);
+    }
+    return `<article class="rv-card ${state}">
+      <header><b>Q${i + 1}</b><em>${badge}</em></header>
+      <div class="rv-q">${mathHTML(q.q)}</div>
+      ${q.img ? `<img class="rv-img" src="${esc(q.img)}" alt="문제 그림" data-zoom="1">` : ''}
+      ${rows.join('')}
+    </article>`;
+  });
+  $('review-sum').textContent = `${quiz.length}문제 중 ${ok}문제 정답`;
+  $('review-list').innerHTML = cards.join('');
+  $('review-list').scrollTop = 0;
+}
+$('review-list')?.addEventListener('click', (e) => {
+  const im = e.target.closest('img[data-zoom]'); if (!im) return;
+  const z = $('review-zoom'); z.querySelector('img').src = im.src; z.classList.remove('hidden');
+});
+$('review-zoom')?.addEventListener('click', () => $('review-zoom').classList.add('hidden'));
+
 // ───────── 메인 루프 ─────────
 function effNow() { return meta?.status === 'paused' && phase?.pausedAt ? phase.pausedAt : db.now(); }
 
@@ -693,7 +756,6 @@ function frame(tms) {
     if (S.boost > 0) m = Math.max(m, GAME.BOOST_MULT);
     if (S.pad > 0) m = Math.max(m, GAME.PAD_MULT);
     if (S.nitro > 0) m = Math.max(m, GAME.NITRO_MULT);
-    if (S.slow > 0) m *= GAME.SLOW_MULT;
     if (S.bump > 0) m *= GAME.BUMP_MULT;
     // 맵별 장애물 (2바퀴에 한 곳, 코스 2개) — 점프로 공중에 떠 있으면 넘어감
     scene.hazardSeed = meta?.raceId || null;
@@ -749,6 +811,7 @@ function frame(tms) {
       S.finAt = db.now() - (S.creditMs || 0); publish(true); // 기록 = 실제 시간 − 뒷줄 보정
       centerMsg('FINISH!', 'gold'); sound.finish(); if (!scene.lite) celebrate('finish');
       setTimeout(() => { if (!S.finishedShown) showFinal(); }, 1200);
+      setTimeout(syncReview, 1300);
     }
     if (kind === 'count' && status !== 'lobby') {
       $('qbanner').classList.add('hidden'); bannerKey = '';
